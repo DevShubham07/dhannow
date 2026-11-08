@@ -11,6 +11,7 @@ import '../../core/format.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../dev/demo_entry.dart';
 import 'choose.dart';
 import 'common.dart';
 
@@ -25,6 +26,19 @@ class AgreementScreen extends StatefulWidget {
 class _AgreementScreenState extends State<AgreementScreen> with Busy {
   // CC-57: FLAG_SECURE (loan agreement)
   late Future<Quote> _f = api.chosenQuote();
+
+  Future<void> _sign() async {
+    final ok = await act(api.sign, quiet: const {'ESIGN_UNAVAILABLE'});
+    if (!mounted) return;
+    if (ok) {
+      showDnToast(context, 'Agreement signed');
+      context.go('/loan/sanctioned');
+    } else if (lastError?.code == 'ESIGN_UNAVAILABLE') {
+      // The provider is down: drawing is the fallback the server offers.
+      showDnToast(context, lastError!.message);
+      context.push('/loan/sign-draw');
+    }
+  }
 
   void _openAgreement(Quote q) => showDnSheet<void>(
         context,
@@ -59,23 +73,13 @@ class _AgreementScreenState extends State<AgreementScreen> with Busy {
             bottom: q == null
                 ? null
                 : Column(mainAxisSize: MainAxisSize.min, children: [
-                    OfferAction('Sign with Aadhaar', loading: busy, onPressed: () async {
-                      final ok = await act(api.sign, quiet: const {'ESIGN_UNAVAILABLE'});
-                      if (!context.mounted) return;
-                      if (ok) {
-                        showDnToast(context, 'Agreement signed');
-                        context.go('/loan/sanctioned');
-                      } else if (lastError?.code == 'ESIGN_UNAVAILABLE') {
-                        // The provider is down: drawing is the fallback the server offers.
-                        showDnToast(context, lastError!.message);
-                        context.push('/loan/sign-draw');
-                      }
-                    }),
+                    OfferAction('Sign with Aadhaar', loading: busy, onPressed: _sign),
                     DnButton.text('Can’t use Aadhaar? Sign by drawing', onPressed: busy ? null : () => context.push('/loan/sign-draw')),
                   ]),
             children: wait != null || q == null
                 ? [?wait]
                 : [
+                    DemoEntry(busy ? null : _sign),
                     DnPanel(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         const DnPanelHeader(title: 'Your loan agreement', meta: 'The saved PDF includes your signature, name, and the server-recorded date and time.'),
@@ -132,23 +136,31 @@ class _SignDrawScreenState extends State<SignDrawScreen> with Busy {
   final _strokes = <List<Offset>>[];
   bool _empty = false;
 
+  Future<void> _sign() async {
+    if (_strokes.isEmpty) {
+      setState(() => _empty = true);
+      return;
+    }
+    final png = demoControls ? Uint8List(0) : await signaturePng(_strokes);
+    if (await act(() => api.signDrawn(png)) && mounted) context.go('/loan/sanctioned');
+  }
+
   @override
   Widget build(BuildContext context) => StepScaffold(
         title: 'Agreement & signature',
         step: 8,
         of: 11,
         bottom: Column(mainAxisSize: MainAxisSize.min, children: [
-          OfferAction('Sign and continue', trust: false, loading: busy, onPressed: () async {
-            if (_strokes.isEmpty) {
-              setState(() => _empty = true);
-              return;
-            }
-            final png = demoControls ? Uint8List(0) : await signaturePng(_strokes);
-            if (await act(() => api.signDrawn(png)) && context.mounted) context.go('/loan/sanctioned');
-          }),
+          OfferAction('Sign and continue', trust: false, loading: busy, onPressed: _sign),
           DnButton.text('Use Aadhaar e-sign instead', onPressed: busy ? null : () => context.canPop() ? context.pop() : context.go('/loan/sanction-letter')),
         ]),
         children: [
+          DemoEntry(busy ? null : () {
+            setState(() => _strokes
+              ..clear()
+              ..add(const [Offset(30, 110), Offset(70, 60), Offset(100, 120), Offset(150, 70), Offset(210, 105)]));
+            _sign();
+          }),
           DnPanel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const DnPanelHeader(title: 'Sign this agreement', meta: 'Use your finger to sign inside the box.'),

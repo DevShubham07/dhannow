@@ -125,6 +125,8 @@ Crons are Spring 6-field and run in IST through the app clock: `navix.lifecycle.
 | `NAVIX_WHATSAPP_MOCK=true`, `NAVIX_EMAIL_PROVIDER=log` | Nothing reaches borrowers |
 | `NAVIX_BUREAU_FIXTURE` | Every bureau pull returns a file |
 | `NAVIX_DIGIO_PROVIDER=mock` with a mandate flag ON | Guard refuses |
+| `NAVIX_VERIFICATION_CHAIN=mock` | Test server (`scripts/run-demo.ps1`): every PAN, bureau and bank check passes without being made (guard refuses) |
+| `NAVIX_STORAGE_LOCAL_DIR`, `NAVIX_STORAGE_LOCAL_BASE_URL` | Test server: documents on one disk instead of S3 (guard refuses) |
 | `NAVIX_BOOTSTRAP_ADMIN_*` after the first boot | The runner refuses to run again, but the secret should not linger |
 | `AWS_PROFILE`, `AWS_ACCESS_KEY_ID`/`SECRET` | The task role supplies credentials |
 | `RESEND_API_KEY` | Interim provider; prod sends through SES |

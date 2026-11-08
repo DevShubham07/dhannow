@@ -154,6 +154,8 @@ class HttpApi extends Api {
   }
 
   void _expired() {
+    // Nobody to sign back in: a 401 before sign-in must not open E5.
+    if (!_signedIn) return;
     _signedIn = false;
     _app = _journey = _loan = null;
     // E5 asks for a code "we sent to your registered mobile number".
@@ -517,9 +519,14 @@ class HttpApi extends Api {
 
   /// ponytail: the server prices only the saved amount (`offer/summary`), so B1 offers that one
   /// amount until a per-amount quote endpoint exists (backend gap, Phase 11 status).
-  /// B1: one quote per ladder amount up to the ceiling, on the offer's frozen terms.
+  /// B1: one quote per ladder amount up to the ceiling, on the offer's frozen terms. The server answers
+  /// that only while an offer is open; otherwise (S3 signed out, in review, an active or closed loan on
+  /// the dashboard) it is the public price list from the app config.
   @override
-  Future<List<Quote>> quotes() => _do(() async => [for (final v in (await c.get('$_a/offer/quotes')) as List) quoteOf(v as Map<String, dynamic>)]);
+  Future<List<Quote>> quotes() => _do(() async {
+        final list = _status == 'SANCTIONED' ? await c.get('$_a/offer/quotes') : (await c.send('GET', '/api/app/config', auth: false) as Map)['quotes'];
+        return [for (final v in list as List) quoteOf(v as Map<String, dynamic>)];
+      });
 
   /// The quote for [principalPaise] from the price list, else the saved drawdown (`offer/summary`).
   @override

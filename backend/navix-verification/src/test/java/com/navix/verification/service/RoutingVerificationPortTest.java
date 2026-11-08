@@ -72,6 +72,20 @@ class RoutingVerificationPortTest {
     }
 
     @Test
+    void theMockChainAnswersEverythingAndCallsNoProvider() {
+        var mock = new RoutingVerificationPort(fintrix, signzy, digitap, new VerificationChainProperties(
+                List.of("mock"), null, null, null, null, null, null, null), "https://site.example");
+
+        assertThat(mock.verifyPan("ABCPE1234Z", "ref").valid()).isTrue();
+        assertThat(mock.verifyPanAadhaarLink("ABCPE1234Z", "123412341234", "ref").linked()).isTrue();
+        assertThat(mock.pullBureau("ABCPE1234Z", "Test", "9000000000", "", "1", "ref").score()).isPositive();
+        assertThat(mock.pennyDrop("123456789", "TEST0000001", "ref").accountExists()).isTrue();
+        assertThat(mock.digilockerInit("https://x", 20, true).url()).isEqualTo("https://site.example/test-provider.html");
+        assertThat(mock.digilockerAadhaar("c").validDsc()).isTrue();
+        Mockito.verifyNoInteractions(fintrix, signzy, digitap);
+    }
+
+    @Test
     void primarySuccessWins_digitapNotCalled() {
         when(signzy.verifyPan(anyString(), anyString())).thenReturn(pan("SIGNZY"));
 

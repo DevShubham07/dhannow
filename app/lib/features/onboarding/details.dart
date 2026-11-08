@@ -6,6 +6,7 @@ import 'package:dhannow/core/brand.dart';
 import 'package:dhannow/core/theme/theme.dart';
 import 'package:dhannow/core/theme/tokens.dart';
 import 'package:dhannow/core/widgets/widgets.dart';
+import 'package:dhannow/dev/demo_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -68,6 +69,12 @@ class _YourDetailsScreenState extends State<YourDetailsScreen> with Busy {
       primary: DnButton('Continue', block: true, loading: busy, onPressed: _terms && _pep ? _continue : null),
     ),
     children: [
+      DemoEntry(busy ? null : () {
+        _pan.text = DemoData.pan;
+        _mobile.text = DemoData.mobile;
+        setState(() => _terms = _pep = true);
+        _continue();
+      }),
       DnField(
         label: 'PAN',
         controller: _pan,
@@ -273,6 +280,10 @@ class _VerifyMobileScreenState extends State<VerifyMobileScreen> with Busy {
       primary: DnButton('Verify', block: true, loading: busy, onPressed: _verify),
     ),
     children: [
+      DemoEntry(busy ? null : () {
+        _code.text = DemoData.otp;
+        _verify();
+      }),
       const Text('Enter the 6-digit code', style: DnText.section),
       const SizedBox(height: 4),
       Text.rich(
@@ -385,6 +396,10 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> with Busy {
       secondary: DnButton.ghost('Skip for now', block: true, onPressed: busy ? null : _skip),
     ),
     children: [
+      DemoEntry(busy ? null : () {
+        _pw.text = _again.text = DemoData.password;
+        _set();
+      }),
       DnField(
         label: 'Password',
         controller: _pw,

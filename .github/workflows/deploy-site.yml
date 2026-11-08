@@ -67,6 +67,7 @@ jobs:
           aws s3 sync site/ "s3://$SITE_BUCKET/" --delete \
             --exclude "*.py" --exclude "__pycache__/*" --exclude "page_template.html" \
             --exclude "doc-versions.json" --exclude "parity/*" --exclude ".DS_Store" \
+            --exclude "vercel.json" --exclude ".vercelignore" --exclude "test-provider.html" \
             --cache-control "public, max-age=300"
           # App links: Android fetches this without following redirects and wants JSON.
           aws s3 cp site/.well-known/assetlinks.json "s3://$SITE_BUCKET/.well-known/assetlinks.json" \

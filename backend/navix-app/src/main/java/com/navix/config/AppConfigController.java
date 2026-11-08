@@ -4,6 +4,8 @@ import com.navix.common.brand.BrandProperties;
 import com.navix.common.brand.GrievanceProperties;
 import com.navix.common.featureflag.FeatureFlagService;
 import com.navix.common.web.ApiResponse;
+import com.navix.loan.dto.OfferDtos;
+import com.navix.loan.service.OfferService;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,13 +29,15 @@ public class AppConfigController {
     }
 
     public record AppConfig(String minVersion, String latestVersion, boolean maintenance, Map<String, Boolean> flags,
-                            String brand, String website, Contact support, Contact grievance, List<Legal> legal) {
+                            String brand, String website, Contact support, Contact grievance, List<Legal> legal,
+                            List<OfferDtos.OfferSummaryView> quotes) {
     }
 
     private final MobileAppProperties app;
     private final BrandProperties brand;
     private final GrievanceProperties grievance;
     private final FeatureFlagService flags;
+    private final OfferService offers;
 
     @GetMapping("/api/app/config")
     public ApiResponse<AppConfig> config() {
@@ -49,6 +53,6 @@ public class AppConfigController {
                 brand.name(), brand.website(),
                 new Contact(brand.name() + " support", brand.supportPhone(), brand.supportEmail()),
                 new Contact(grievance.officerName(), grievance.officerPhone(), grievance.officerEmail()),
-                legal));
+                legal, offers.publicQuotes()));
     }
 }

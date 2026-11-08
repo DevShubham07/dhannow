@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../dev/demo_entry.dart';
 import '../money/extension_status_card.dart';
 import 'loan_details.dart';
 import 'milestones.dart';
@@ -95,7 +96,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ]
                   : h == null
                       ? const [DnSkeleton(height: 220, radius: 22), SizedBox(height: 12), DnSkeleton(height: 96, radius: 22)]
-                      : _gap(_body(context, h)),
+                      : [const DemoStaffEntry(), ..._gap(_body(context, h))],
             );
           },
         ),

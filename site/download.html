@@ -33,7 +33,7 @@ dd{margin:0;overflow-wrap:anywhere}
 .btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:var(--cobalt);color:#fff;font-weight:600;font-size:16px;text-decoration:none;box-shadow:0 10px 24px -12px rgba(31,91,219,.55)}
 .btn:hover{background:var(--cobalt-dark);color:#fff}
 .sha{font-size:13px;color:var(--soft);margin:12px 0 0;overflow-wrap:anywhere}
-ol{margin:12px 0 0;padding-left:22px}
+ol,ul{margin:12px 0 0;padding-left:22px}
 li{margin-bottom:6px}
 .note{background:var(--field);border-radius:16px;padding:16px 20px;font-size:15px}
 .play img{height:80px;display:block;margin:8px 0 0 -12px}
@@ -49,8 +49,26 @@ footer{color:var(--soft);font-size:14px;max-width:720px;margin:0 auto;padding:0 
 <h1>Get the DhanNow app</h1>
 <p class="lede">Apply, sign and repay in the Android app. There’s no login on the website.</p>
 
-<!-- W4: docs/brand.json app.distribution picks one of the two cards ("apk" until the Play listing is live). -->
-<section class="card" data-dist="apk" aria-labelledby="apk-h">
+<!-- Demo build (docs/brand.json app.preview). check_brand.py --release fails until this card and app.preview are removed. -->
+<section class="card" aria-labelledby="demo-h">
+  <div class="row"><h2 id="demo-h">Try the demo</h2><span class="chip">Demo</span></div>
+  <p>A preview of the app with sample data. It doesn’t connect to a server, so no loan is made and no money moves.</p>
+  <ul>
+    <li>Each step of the application has a <strong>Demo entry</strong> button. It fills the step with sample details and moves on, so you can see every page.</li>
+    <li>If you’d rather type, make the details up. Don’t enter your real PAN, Aadhaar or bank details. Any 6-digit code works except 000000.</li>
+    <li>To start again or jump to a stage, tap <strong>All states</strong> in the yellow demo box.</li>
+    <li>Android may warn you because this is a demo build. If it does, choose Install anyway.</li>
+  </ul>
+  <dl>
+    <dt>Version</dt><dd><span data-brand="app.preview.version">0.1.0 demo</span> · <span data-brand="app.preview.sizeMb">23.3</span> MB</dd>
+    <dt>Needs</dt><dd data-brand="app.minAndroid">Android 7.0 or newer</dd>
+  </dl>
+  <a class="btn" data-brand-href="app.preview.url" href="https://dhannow-site.vercel.app/downloads/dhannow-demo.apk" download>Download demo APK</a>
+  <p class="sha">SHA-256: <span data-brand="app.preview.sha256">44002710385f492df10b82070edaa814eb5e263d41f95f69aac7992d0cadb174</span>. Check it matches your file before installing.</p>
+</section>
+<!-- W4: docs/brand.json app.distribution picks one of the two cards ("apk" until the Play listing is live).
+     data-dist="signed" keeps the signed card hidden while its button has no APK behind it: set it back to "apk" when the demo card goes. -->
+<section class="card" data-dist="signed" aria-labelledby="apk-h" hidden>
   <div class="row"><h2 id="apk-h">DhanNow for Android</h2><span class="chip">Signed</span></div>
   <dl>
     <dt>Version</dt><dd><span data-brand="app.apk.version">[VERSION]</span> · <span data-brand="app.apk.sizeMb">[SIZE]</span> MB</dd>

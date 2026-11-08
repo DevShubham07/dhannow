@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/widgets.dart';
+import '../../dev/demo_entry.dart';
 import 'splash.dart';
 
 final _mobileRule = RegExp(r'^[6-9]\d{9}$');
@@ -70,6 +71,11 @@ class _LoginScreenState extends State<LoginScreen> {
     back: context.canPop(),
     bottom: DnButton('Sign in', block: true, loading: _busy, onPressed: _signIn),
     children: [
+      DemoEntry(_busy ? null : () {
+        _mobile.text = DemoData.mobile;
+        _password.text = DemoData.password;
+        _signIn();
+      }),
       DnField(
         label: 'Mobile number',
         prefix: '+91',
@@ -186,6 +192,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ],
     ),
     children: [
+      DemoEntry(_busy ? null : () {
+        if (_sent) {
+          _code.text = DemoData.otp;
+          _verify();
+        } else {
+          _mobile.text = DemoData.mobile;
+          _send();
+        }
+      }),
       if (!_sent)
         DnField(label: 'Mobile number', prefix: '+91', controller: _mobile, error: _mobileError, keyboardType: TextInputType.phone, inputFormatters: _mobileInput, onSubmitted: (_) => _send())
       else ...[
@@ -261,6 +276,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       ],
     ),
     children: [
+      DemoEntry(_busy ? null : () {
+        _password.text = _confirm.text = DemoData.password;
+        _update();
+      }),
       DnField(label: 'New password', controller: _password, error: _passwordError, obscure: true, autofillHints: const [AutofillHints.newPassword], textInputAction: TextInputAction.next),
       const SizedBox(height: 14),
       DnField(label: 'Confirm new password', controller: _confirm, error: _confirmError, obscure: true, autofillHints: const [AutofillHints.newPassword], onSubmitted: (_) => _update()),

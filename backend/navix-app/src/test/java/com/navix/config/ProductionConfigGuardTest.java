@@ -121,6 +121,20 @@ class ProductionConfigGuardTest {
                 .hasMessageContaining("NAVIX_ESIGN_PROVIDER");
     }
 
+    @Test
+    void prod_rejectsTheTestServerSettings_whileDevAllowsThem() {
+        for (String field : new String[] {"verificationChain", "localStorageDir"}) {
+            String value = "verificationChain".equals(field) ? "mock" : "/tmp/files";
+            ProductionConfigGuard prod = guard("prod", STRONG_SECRET, false, false);
+            ReflectionTestUtils.setField(prod, field, value);
+            assertThatThrownBy(prod::check).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("NAVIX_ENV=prod with");
+            ProductionConfigGuard dev = guard("dev", STRONG_SECRET, false, false);
+            ReflectionTestUtils.setField(dev, field, value);
+            assertThatCode(dev::check).doesNotThrowAnyException();
+        }
+    }
+
     private static ProductionConfigGuard digioGuard(String env, boolean flagOn) {
         ProductionConfigGuard g = new ProductionConfigGuard(sms(false, false), flags(flagOn), LENDER, MFA);
         ReflectionTestUtils.setField(g, "env", env);

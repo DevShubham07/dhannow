@@ -11,6 +11,7 @@ import '../../core/links.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../dev/demo_entry.dart';
 import '../start/splash.dart';
 
 /// Shared layout of the E boards: icon disc, title, body, extras, then a main action and a way out.
@@ -211,6 +212,10 @@ class _SessionExpiredScreenState extends State<SessionExpiredScreen> {
       secondary: 'Use a different number',
       onSecondary: () => context.go('/login'),
       children: [
+        DemoEntry(_busy ? null : () {
+          _code.text = DemoData.otp;
+          _continue();
+        }),
         const Text('6-digit code', style: DnText.label),
         const SizedBox(height: 7),
         DnOtpField(controller: _code, enabled: !_busy, state: _error == null ? DnOtpState.idle : DnOtpState.error, onCompleted: (_) => _continue()),

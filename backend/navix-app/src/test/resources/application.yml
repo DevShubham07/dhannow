@@ -26,6 +26,11 @@ navix:
     provider: mock
 
 spring:
+  # This file replaces the main application.yml, so repeat what must hold in tests too: a mapping the
+  # real schema refuses has to fail here, not at the first boot on a real database (V115).
+  jpa:
+    hibernate:
+      ddl-auto: validate
   config:
     import: "optional:configtree:/tmp/navix-test-config/"
   cloud:

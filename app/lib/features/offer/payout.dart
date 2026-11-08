@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../dev/demo_entry.dart';
 import 'common.dart';
 
 typedef Account = ({String no, String ifsc, String holder});
@@ -150,6 +151,12 @@ class _OtherAccountScreenState extends State<OtherAccountScreen> with Busy {
           if (_validate()) _confirmAndGo(context, act, account: _typed);
         }),
         children: [
+          DemoEntry(busy ? null : () {
+            _acct.text = DemoData.account;
+            _ifsc.text = DemoData.ifsc;
+            _name.text = DemoData.name;
+            if (_validate()) _confirmAndGo(context, act, account: _typed);
+          }),
           DnField(
             label: 'Account number',
             controller: _acct,
@@ -283,6 +290,7 @@ class _StatusScreenState extends State<StatusScreen> {
             children: wait != null
                 ? [wait]
                 : [
+                    const DemoStaffEntry(),
                     if (loan != null && (stage == Stage.disbursal || stage == Stage.active)) ...[
                       MoneyOnTheWay(loan: loan, bank: '${s.data!.$2.bankName} ${s.data!.$2.bankMasked}'),
                       const SizedBox(height: DnTokens.gap),

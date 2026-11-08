@@ -41,6 +41,12 @@
       "sizeMb": "[SIZE]",
       "sha256": "[SHA-256 OF SIGNED APK]"
     },
+    "preview": {
+      "url": "https://dhannow-site.vercel.app/downloads/dhannow-demo.apk",
+      "version": "0.1.0 demo",
+      "sizeMb": "23.3",
+      "sha256": "44002710385f492df10b82070edaa814eb5e263d41f95f69aac7992d0cadb174"
+    },
     "signingCertSha256": ["[PLAY APP SIGNING KEY SHA-256, AA:BB:..]"]
   }
 }

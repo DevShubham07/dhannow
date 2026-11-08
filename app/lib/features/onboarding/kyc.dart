@@ -3,6 +3,7 @@ import 'package:dhannow/core/brand.dart';
 import 'package:dhannow/core/theme/theme.dart';
 import 'package:dhannow/core/theme/tokens.dart';
 import 'package:dhannow/core/widgets/widgets.dart';
+import 'package:dhannow/dev/demo_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -81,6 +82,14 @@ class _AadhaarScreenState extends State<AadhaarScreen> with Busy {
       primary: DnButton('Continue', block: true, loading: busy, onPressed: _continue),
     ),
     children: [
+      DemoEntry(busy ? null : () {
+        _number.text = DemoData.aadhaar;
+        setState(() {
+          _front ??= const PickedFile('Aadhaar_front.jpg');
+          _back ??= const PickedFile('Aadhaar_back.jpg');
+        });
+        _continue();
+      }),
       DnField(
         label: 'Aadhaar number',
         controller: _number,
@@ -137,6 +146,13 @@ class _PanCardScreenState extends State<PanCardScreen> with Busy {
         primary: DnButton('Continue', block: true, loading: busy, onPressed: _continue),
       ),
       children: [
+        DemoEntry(busy ? null : () {
+          setState(() {
+            _front ??= const PickedFile('PAN_front.jpg');
+            _back ??= const PickedFile('PAN_back.jpg');
+          });
+          _continue();
+        }),
         if (pan != null) ...[
           Text.rich(
             TextSpan(
@@ -244,6 +260,14 @@ class _ConsentScreenState extends State<ConsentScreen> with Busy {
     children: _submitting
         ? [const _Verifying()]
         : [
+            DemoEntry(busy ? null : () {
+              _code.text = DemoData.otp;
+              setState(() {
+                _dob = DemoData.dob;
+                _bureau = true;
+              });
+              _submit();
+            }),
             const Text('One last confirmation', style: DnText.section),
             const SizedBox(height: 4),
             Text.rich(

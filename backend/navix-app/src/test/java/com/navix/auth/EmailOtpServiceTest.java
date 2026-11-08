@@ -68,6 +68,16 @@ class EmailOtpServiceTest {
     }
 
     @Test
+    void theFixedCodeVerifiesOnlyWithTheSmsMockOn() {
+        EmailOtpService service = service();
+        assertThat(service.verify(EMAIL, "123456", EmailOtpPort.PERSONAL_EMAIL)).isFalse();
+
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "smsMock", true);
+        assertThat(service.verify(EMAIL, "123456", EmailOtpPort.PERSONAL_EMAIL)).isTrue();
+        assertThat(service.verify(EMAIL, "654321", EmailOtpPort.PERSONAL_EMAIL)).isFalse();
+    }
+
+    @Test
     void request_sendsAnEmail_andTheEchoedCodeVerifies() {
         when(emailClient.send(any())).thenReturn(EmailResult.ok("ref-1"));
         EmailOtpService service = service();

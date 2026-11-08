@@ -3,6 +3,7 @@ import 'package:dhannow/core/brand.dart';
 import 'package:dhannow/core/theme/theme.dart';
 import 'package:dhannow/core/theme/tokens.dart';
 import 'package:dhannow/core/widgets/widgets.dart';
+import 'package:dhannow/dev/demo_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -50,6 +51,7 @@ class _SubmittedScreenState extends State<SubmittedScreen> with Busy {
       secondary: DnButton.ghost('Track my application', block: true, onPressed: () => context.push('/loan/status')),
     ),
     children: [
+      const DemoStaffEntry(),
       const DnPanel(
         child: Column(
           children: [
@@ -141,6 +143,13 @@ class _CreditQuestionScreenState extends State<CreditQuestionScreen> with Busy {
     if (mounted) setState(() => _done = endState);
   });
 
+  /// Fetches the question if needed and answers it with the first option.
+  void _demoEntry() => run(() async {
+    final q = _q ?? await api.creditQuestion();
+    if (q != null) await api.answerQuestion(q.options.first);
+    if (mounted) setState(() => _done = q == null ? 'Thanks — we’ll take it from here' : 'All done — thank you');
+  });
+
   @override
   Widget build(BuildContext context) {
     if (_done != null) {
@@ -180,6 +189,7 @@ class _CreditQuestionScreenState extends State<CreditQuestionScreen> with Busy {
               ],
             ),
       children: [
+        DemoEntry(busy ? null : _demoEntry),
         if (_loaded)
           DnPanel(
             child: Column(
@@ -270,6 +280,14 @@ class _ApplyGateScreenState extends State<ApplyGateScreen> with Busy {
     back: true,
     bottom: DnButton('Submit', block: true, loading: busy, onPressed: _submit),
     children: [
+      DemoEntry(busy ? null : () {
+        _name.text = DemoData.name;
+        _mobile.text = DemoData.mobile;
+        _email.text = DemoData.email;
+        _pan.text = DemoData.pan;
+        _aadhaar.text = DemoData.aadhaar.substring(8);
+        _submit();
+      }),
       DnField(
         label: 'Full name',
         controller: _name,

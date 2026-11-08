@@ -13,3 +13,6 @@ build/
 *.keystore
 *.jks
 *.tsbuildinfo
+.vercel/
+site/downloads/
+.demo/

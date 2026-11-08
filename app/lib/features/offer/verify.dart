@@ -9,6 +9,7 @@ import '../../core/files.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../dev/demo_entry.dart';
 import 'common.dart';
 
 /// B3 Verify with DigiLocker in a Custom Tab; three failures (or the day's sessions used up) open E10.
@@ -42,6 +43,7 @@ class _DigilockerScreenState extends State<DigilockerScreen> with Busy {
           DnButton.text('DigiLocker not working? Upload Aadhaar instead', onPressed: () => context.push('/loan/digilocker/upload')),
         ]),
         children: [
+          DemoEntry(busy ? null : _connect),
           DnPanel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
@@ -98,6 +100,10 @@ class _AadhaarUploadScreenState extends State<AadhaarUploadScreen> with Busy {
 
   Future<PickedFile?> _pick(String side) => pickFile(context, PickFrom.files, name: 'Aadhaar_$side');
 
+  Future<void> _upload() async {
+    if (await act(() => api.uploadAadhaar(_front!, _back!)) && mounted) context.push('/loan/references');
+  }
+
   @override
   Widget build(BuildContext context) => StepScaffold(
         title: 'Verify Aadhaar',
@@ -107,13 +113,16 @@ class _AadhaarUploadScreenState extends State<AadhaarUploadScreen> with Busy {
           'Upload & continue',
           trust: false,
           loading: busy,
-          onPressed: _front == null || _back == null
-              ? null
-              : () async {
-                  if (await act(() => api.uploadAadhaar(_front!, _back!)) && context.mounted) context.push('/loan/references');
-                },
+          onPressed: _front == null || _back == null ? null : _upload,
         ),
         children: [
+          DemoEntry(busy ? null : () {
+            setState(() {
+              _front ??= const PickedFile('Aadhaar_front.jpg');
+              _back ??= const PickedFile('Aadhaar_back.jpg');
+            });
+            _upload();
+          }),
           const Text('Upload your Aadhaar instead', style: DnText.section),
           const SizedBox(height: 6),
           const Text(
@@ -196,22 +205,30 @@ class _ReferencesScreenState extends State<ReferencesScreen> with Busy {
     if (v != null) setState(() => r.relation = v);
   }
 
+  Future<void> _continue() async {
+    if (!_validate()) return;
+    final refs = [for (final r in _refs) (name: r.name.text.trim(), mobile: r.mobile.text, relation: r.relation!)];
+    if (await act(() => api.saveReferences(refs)) && mounted) context.push('/loan/summary');
+  }
+
+  void _demoEntry() {
+    for (final (i, (name, mobile, relation)) in const [('Meera Sharma', '9876500001', 'Parent'), ('Rohan Verma', '9876500002', 'Friend')].indexed) {
+      _refs[i].name.text = name;
+      _refs[i].mobile.text = mobile;
+      _refs[i].relation = relation;
+    }
+    _continue();
+  }
+
   @override
   Widget build(BuildContext context) => StepScaffold(
         title: 'Your references',
         subtitle: 'Add two people who know you. We may contact them only if we can’t reach you.',
         step: 4,
         of: 11,
-        bottom: OfferAction(
-          'Continue',
-          loading: busy,
-          onPressed: () async {
-            if (!_validate()) return;
-            final refs = [for (final r in _refs) (name: r.name.text.trim(), mobile: r.mobile.text, relation: r.relation!)];
-            if (await act(() => api.saveReferences(refs)) && context.mounted) context.push('/loan/summary');
-          },
-        ),
+        bottom: OfferAction('Continue', loading: busy, onPressed: _continue),
         children: [
+          DemoEntry(busy ? null : _demoEntry),
           for (final (i, r) in _refs.indexed) ...[
             DnPanel(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -378,6 +395,15 @@ class _SelfieCaptureScreenState extends State<SelfieCaptureScreen> with Busy {
         DnButton.text('Camera blocked?', onPressed: () => context.push('/camera-denied')),
       ]),
       children: [
+        DemoEntry(busy ? null : () {
+          setState(() {
+            _frames
+              ..clear()
+              ..addAll(const [PickedFile('selfie-straight.jpg'), PickedFile('selfie-right.jpg'), PickedFile('selfie-left.jpg')]);
+            _pose = 3;
+          });
+          _capture();
+        }),
         DnCaps('${math.min(_pose + 1, 3)} of 3'),
         const SizedBox(height: 4),
         Text(done ? 'All done' : _prompts[_pose], style: DnText.section.copyWith(fontSize: 18)),
@@ -472,22 +498,23 @@ class _AddressScreenState extends State<AddressScreen> with Busy {
     super.dispose();
   }
 
+  Future<void> _continue() async {
+    setState(() => _err = _c.text.trim().length < 10 ? 'Enter your full address with PIN code' : null);
+    if (_err != null) return;
+    if (await act(() => api.saveAddress(_c.text.trim())) && mounted) context.push('/loan/sanction-letter');
+  }
+
   @override
   Widget build(BuildContext context) => StepScaffold(
         title: 'Confirm your address',
         step: 7,
         of: 11,
-        bottom: OfferAction(
-          'Continue',
-          trust: false,
-          loading: busy,
-          onPressed: () async {
-            setState(() => _err = _c.text.trim().length < 10 ? 'Enter your full address with PIN code' : null);
-            if (_err != null) return;
-            if (await act(() => api.saveAddress(_c.text.trim())) && context.mounted) context.push('/loan/sanction-letter');
-          },
-        ),
+        bottom: OfferAction('Continue', trust: false, loading: busy, onPressed: _continue),
         children: [
+          DemoEntry(busy ? null : () {
+            _c.text = DemoData.address;
+            _continue();
+          }),
           const Text('Enter your current address', style: DnText.section),
           const SizedBox(height: 6),
           const Text('We couldn’t get your location, so please type where you live now.', style: DnText.body),

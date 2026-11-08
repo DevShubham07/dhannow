@@ -1,0 +1,8 @@
+*.py
+__pycache__
+page_template.html
+doc-versions.json
+parity
+.DS_Store
+.env*
+.gitignore

@@ -41,6 +41,42 @@ Map<String, Object?> fail(String code) => {'success': false, 'error': {'code': c
 ApiClient client(FakeAdapter a, [MemoryStore? store]) => ApiClient(baseUrl: 'https://api.test', store: store ?? MemoryStore(), adapter: a);
 
 void main() {
+  group('signed out', () {
+    test('the welcome example comes from the public config, and a stray 401 does not open E5', () async {
+      final quote = {'principalPaise': 100000, 'netDisbursedPaise': 74200, 'totalRepayablePaise': 100000};
+      final a = FakeAdapter((o) => o.path == '/api/app/config' ? (200, ok({'quotes': [quote]}), <String, String>{}) : (401, null, <String, String>{}));
+      final server = HttpApi(client(a));
+      var expired = false;
+      server.onSessionExpired = () => expired = true;
+
+      expect((await server.quote(100000)).netPaise, 74200);
+      expect(a.requests.map((r) => r.path), everyElement('/api/app/config'));
+
+      await expectLater(server.c.get('/api/anything'), throwsA(isA<ApiException>()));
+      expect(expired, isFalse);
+    });
+
+    test('the offer prices are asked for only while an offer is open: the dashboard of an active loan still loads', () async {
+      final quote = {'principalPaise': 100000, 'netDisbursedPaise': 74200, 'totalRepayablePaise': 100000};
+      for (final (status, path) in [('ACTIVE', '/api/app/config'), ('KYC_PENDING', '/api/app/config'), ('SANCTIONED', '/api/applications/8/offer/quotes')]) {
+        final a = FakeAdapter((o) => switch (o.path) {
+              '/api/applications/mine' => (200, ok([{'id': 8, 'status': status}]), <String, String>{}),
+              '/api/applications/8/journey' => (200, ok({'stepKey': 'x'}), <String, String>{}),
+              '/api/app/config' => (200, ok({'quotes': [quote]}), <String, String>{}),
+              '/api/applications/8/offer/quotes' when status == 'SANCTIONED' => (200, ok([quote]), <String, String>{}),
+              _ => (422, fail('NOT_APPLICABLE'), <String, String>{}),
+            });
+        final store = MemoryStore();
+        final server = HttpApi(client(a, store));
+        await server.c.keepSession({'token': 't', 'refreshToken': 'r'});
+        await server.refresh();
+        await server.journey();
+        expect((await server.quote(100000)).netPaise, 74200, reason: status);
+        expect(a.requests.last.path, path, reason: status);
+      }
+    });
+  });
+
   group('envelope and errors', () {
     test('data is unwrapped; error.code becomes the ApiException code with the request id', () async {
       final a = FakeAdapter((o) => o.path.endsWith('/good') ? (200, ok({'x': 1}), <String, String>{}) : (422, fail('DUPLICATE_UTR'), {'X-Request-Id': 'r-42'}));

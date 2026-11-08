@@ -64,6 +64,8 @@ public class SecurityConfig {
                             // Provider callbacks carry no user session; each one authenticates itself
                             // against its own shared secret inside the handler.
                             "/api/webhooks/**",
+                            // Test server only: exists when NAVIX_STORAGE_LOCAL_DIR is set; the URL's signature is the permission.
+                            "/api/test-files/**",
                             "/actuator/**",
                             "/swagger-ui/**", "/swagger-ui.html",
                             "/v3/api-docs/**", "/v3/api-docs").permitAll()

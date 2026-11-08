@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../dev/demo_entry.dart';
 import 'common.dart';
 
 /// B1 Choose your amount: ladder chips up to the credit level, the server's quote below.
@@ -302,6 +303,10 @@ class _KfsScreenState extends State<KfsScreen> with Busy {
 
   Future<(Quote, PayTo)> _load() => (api.chosenQuote(), api.payTo()).wait;
 
+  Future<void> _accept() async {
+    if (await act(api.acceptKfs) && mounted) context.push('/loan/selfie');
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder(
         future: _f,
@@ -315,19 +320,14 @@ class _KfsScreenState extends State<KfsScreen> with Busy {
             of: 11,
             bottom: data == null
                 ? null
-                : OfferAction(
-                    'Continue',
-                    trust: false,
-                    loading: busy,
-                    onPressed: !_read
-                        ? null
-                        : () async {
-                            if (await act(api.acceptKfs) && context.mounted) context.push('/loan/selfie');
-                          },
-                  ),
+                : OfferAction('Continue', trust: false, loading: busy, onPressed: _read ? _accept : null),
             children: wait != null || data == null
                 ? [?wait]
                 : [
+                    DemoEntry(busy ? null : () {
+                      setState(() => _read = true);
+                      _accept();
+                    }),
                     _section('Lender and loan', [
                       const KvRow('Lender', 'Lender of record (from config)', first: true),
                       const KvRow('Platform', Brand.name),

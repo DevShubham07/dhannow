@@ -92,6 +92,8 @@ def check(release=False):
             for k, v in brand["app"]["apk"].items():
                 if bb.is_placeholder(v):
                     errors.append(f"release: docs/brand.json app.apk.{k} is still a placeholder")
+        if "preview" in brand["app"]:
+            errors.append("release: remove the demo APK (docs/brand.json app.preview and its card on download.html) and set the signed card back to data-dist=apk")
         if brand["app"]["distribution"] not in ("apk", "play"):
             errors.append("release: app.distribution must be apk or play")
         for fp in brand["app"]["signingCertSha256"]:

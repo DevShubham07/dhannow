@@ -43,6 +43,12 @@ public class EmailOtpService implements EmailOtpPort {
     private final com.navix.common.brand.BrandProperties brand;
     private final AuthStateStore store;
 
+    @org.springframework.beans.factory.annotation.Value("${navix.sms.mock:false}")
+    private boolean smsMock;
+
+    @org.springframework.beans.factory.annotation.Value("${navix.sms.mock-code:123456}")
+    private String smsMockCode = "123456";
+
     public EmailOtpService(EmailClient emailClient, EmailProperties emailProperties,
                            EmailSuppressionService suppression, AttemptLimiter limiter,
                            EmailHtmlRenderer htmlRenderer, com.navix.common.brand.BrandProperties brand,
@@ -102,6 +108,10 @@ public class EmailOtpService implements EmailOtpPort {
         String address = normalize(email);
         if (code == null) {
             return false;
+        }
+        // Test server: the SMS mock's fixed code, since no mail reaches a tester. Prod refuses to boot with the mock on.
+        if (smsMock && smsMockCode.equals(code.trim())) {
+            return true;
         }
         // One atomic, row-locked read-modify-write per challenge (see BorrowerOtpService.verify).
         return store.consumeChallenge("EMAIL_" + purpose, address, code.trim(), MAX_ATTEMPTS, Instant.now());

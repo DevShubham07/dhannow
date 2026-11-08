@@ -3,6 +3,7 @@ import 'package:dhannow/core/format.dart';
 import 'package:dhannow/core/theme/theme.dart';
 import 'package:dhannow/core/theme/tokens.dart';
 import 'package:dhannow/core/widgets/widgets.dart';
+import 'package:dhannow/dev/demo_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -41,6 +42,10 @@ class _EmploymentScreenState extends State<EmploymentScreen> with Busy {
       primary: DnButton('Continue', block: true, loading: busy, onPressed: _continue),
     ),
     children: [
+      DemoEntry(busy ? null : () {
+        setState(() => _type = 'salaried');
+        _continue();
+      }),
       for (final (key, title, icon) in const [
         ('salaried', 'Salaried', Icons.badge_outlined),
         ('self-employed', 'Self-employed', Icons.storefront_outlined),
@@ -105,6 +110,11 @@ class _EmployerScreenState extends State<EmployerScreen> with Busy {
       primary: DnButton('Continue', block: true, loading: busy, onPressed: _continue),
     ),
     children: [
+      DemoEntry(busy ? null : () {
+        _company.text = DemoData.company;
+        _salary.text = DemoData.salary;
+        _continue();
+      }),
       DnField(label: 'Company name', controller: _company, hint: 'Infosys Limited', error: _companyErr, textCapitalization: TextCapitalization.words),
       const SizedBox(height: 16),
       DnField(
@@ -166,6 +176,12 @@ class _SelfEmployedScreenState extends State<SelfEmployedScreen> with Busy {
       primary: DnButton('Submit', block: true, loading: busy, onPressed: _submit),
     ),
     children: [
+      DemoEntry(busy ? null : () {
+        _name.text = DemoData.name;
+        _income.text = DemoData.annualIncome;
+        setState(() => _dob = DemoData.dob);
+        _submit();
+      }),
       DnField(
         label: 'Full name',
         controller: _name,
@@ -217,6 +233,18 @@ class _EmailsScreenState extends State<EmailsScreen> with Busy {
 
   bool get _ready => _personal.$2 == EmailStatus.verified && (_work.$2 == EmailStatus.verified || _work.$2 == EmailStatus.undeliverable);
 
+  /// Set by Demo entry; the keys below rebuild the blocks, which read their address once.
+  bool _demoFilled = false;
+
+  void _demoEntry() {
+    setState(() {
+      _demoFilled = true;
+      _personal = (DemoData.email, EmailStatus.verified);
+      _work = (DemoData.workEmail, EmailStatus.verified);
+    });
+    _continue();
+  }
+
   void _continue() => run(() async {
     await saveStep('email', {'personal': _personal.$1, 'work': _work.$1, 'workStatus': _work.$2.name});
     if (mounted) context.push('/signup/bank');
@@ -235,9 +263,11 @@ class _EmailsScreenState extends State<EmailsScreen> with Busy {
       primary: DnButton('Continue', block: true, loading: busy, onPressed: _ready ? _continue : null),
     ),
     children: [
-      _EmailBlock(label: 'Personal email address', initial: _personal, onChanged: (v) => setState(() => _personal = v)),
+      DemoEntry(busy ? null : _demoEntry),
+      _EmailBlock(key: ValueKey('personal$_demoFilled'), label: 'Personal email address', initial: _personal, onChanged: (v) => setState(() => _personal = v)),
       const SizedBox(height: 12),
       _EmailBlock(
+        key: ValueKey('work$_demoFilled'),
         label: 'Official work email address',
         helper: 'Used to confirm your employer. We send a 6-digit code to this address.',
         work: true,
@@ -249,7 +279,7 @@ class _EmailsScreenState extends State<EmailsScreen> with Busy {
 }
 
 class _EmailBlock extends StatefulWidget {
-  const _EmailBlock({required this.label, this.helper, this.work = false, required this.initial, required this.onChanged});
+  const _EmailBlock({super.key, required this.label, this.helper, this.work = false, required this.initial, required this.onChanged});
 
   final String label;
   final String? helper;
@@ -456,6 +486,14 @@ class _SalaryAccountScreenState extends State<SalaryAccountScreen> with Busy {
       primary: DnButton('Continue', block: true, loading: busy, onPressed: _files.isEmpty ? null : _continue),
     ),
     children: [
+      DemoEntry(busy ? null : () {
+        _bank.text = DemoData.bank;
+        _account.text = DemoData.account;
+        _ifsc.text = DemoData.ifsc;
+        _mobile.text = DemoData.mobile;
+        if (_files.isEmpty) setState(() => _files.add(const PickedFile('Bank_statement_1.pdf')));
+        _continue();
+      }),
       DnField(label: 'Salary bank', controller: _bank, hint: 'Your bank’s name', error: _bankErr, textCapitalization: TextCapitalization.words),
       const SizedBox(height: 16),
       DnField(
@@ -604,6 +642,14 @@ class _PayslipsScreenState extends State<PayslipsScreen> with Busy {
       primary: DnButton('Continue', block: true, loading: busy, onPressed: _continue),
     ),
     children: [
+      DemoEntry(busy ? null : () {
+        setState(() {
+          for (var i = 0; i < 3; i++) {
+            _files[i] ??= PickedFile('Payslip_${i + 1}.pdf');
+          }
+        });
+        _continue();
+      }),
       for (var i = 0; i < 3; i++) ...[
         UploadTile(title: _titles[i], file: _files[i], error: _errs[i], onPick: (photo) => _pick(i, photo), onRemove: () => setState(() => _files[i] = null)),
         const SizedBox(height: 10),

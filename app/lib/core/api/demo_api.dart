@@ -78,6 +78,24 @@ class DemoApi extends Api {
     notifyListeners();
   }
 
+  /// Staff side, for the demo: the credit team decides. Unlike [setScenario] it keeps what this
+  /// borrower already did, so a new sign-up stays a first loan with no history.
+  void demoDecide(Scenario s) {
+    _signedIn = true;
+    _scenario = s;
+    notifyListeners();
+  }
+
+  /// Staff side, for the demo: the Accountant confirms the disbursal, so day 0 is today.
+  void demoConfirmDisbursal() {
+    final l = _loan;
+    if (l == null) return;
+    _loan = _copy(l, lifecycle: Lifecycle.active);
+    _scenario = Scenario.active;
+    _txns.insert(0, Txn(at: l.disbursedOn, title: 'Loan money received', paise: l.quote.netPaise, credit: true, ref: l.disbursalUtr));
+    notifyListeners();
+  }
+
   /// Staff side, for the demo: the Accountant verifies the borrower's payment.
   void demoVerifyPayment() {
     final l = _loan;
@@ -101,6 +119,8 @@ class DemoApi extends Api {
           _otpTries++;
           throw ApiException(_otpTries >= 5 ? 'OTP_LOCKED' : 'OTP_INVALID');
         }
+        // Like the server: a sign-in code signs in, so skipping the password on A3 still has a session.
+        if (purpose == OtpFor.signIn) _signedIn = true;
       });
 
   @override

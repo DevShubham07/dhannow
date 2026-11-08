@@ -13,6 +13,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
@@ -58,12 +60,22 @@ public class RoutingVerificationPort implements VerificationPort {
                                    SignzyVerificationAdapter signzy,
                                    DigitapVerificationAdapter digitap,
                                    VerificationChainProperties props) {
+        this(fintrix, signzy, digitap, props, "");
+    }
+
+    @Autowired
+    public RoutingVerificationPort(FintrixVerificationAdapter fintrix,
+                                   SignzyVerificationAdapter signzy,
+                                   DigitapVerificationAdapter digitap,
+                                   VerificationChainProperties props,
+                                   @Value("${navix.mobile.site-base-url:}") String siteBaseUrl) {
         // An adapter missing from this map is silently ignored by the loop below — every adapter MUST
         // be listed here.
         this.fintrix = fintrix;
         this.signzy = signzy;
         this.bureauNoHitFallThrough = props.bureauNoHitFallThroughEnabled();
-        Map<String, VerificationPort> all = Map.of("fintrix", fintrix, "signzy", signzy, "digitap", digitap);
+        Map<String, VerificationPort> all = Map.of("fintrix", fintrix, "signzy", signzy, "digitap", digitap,
+                "mock", new MockVerificationAdapter(siteBaseUrl + "/test-provider.html"));
         this.chain = props.effectiveChain();
         for (String id : chain) {
             VerificationPort p = all.get(id.trim().toLowerCase());
@@ -215,10 +227,11 @@ public class RoutingVerificationPort implements VerificationPort {
         return fintrix.answerBureauChallenge(orderId, reportId, answer, name, mobile, clientRef);
     }
 
-    /** Signzy-only capability — straight to the one provider, no chain. */
+    /** Signzy-only capability — straight to the one provider, no chain (the test server's mock excepted). */
     @Override
     public PanAadhaarLinkCheck verifyPanAadhaarLink(String pan, String aadhaar, String clientRef) {
-        return signzy.verifyPanAadhaarLink(pan, aadhaar, clientRef);
+        VerificationPort mock = providers.get("mock");
+        return (mock != null ? mock : signzy).verifyPanAadhaarLink(pan, aadhaar, clientRef);
     }
 
     @Override

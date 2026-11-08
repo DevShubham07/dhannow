@@ -75,10 +75,24 @@ public class ProductionConfigGuard {
     @Value("${navix.google.service-account-path:}")
     private String googleKeyPath = "";
 
+    @Value("${navix.verification.chain:}")
+    private String verificationChain = "";
+
+    @Value("${NAVIX_STORAGE_LOCAL_DIR:}")
+    private String localStorageDir = "";
+
     @PostConstruct
     void check() {
         if (!"prod".equalsIgnoreCase(env)) {
             return;
+        }
+        if (verificationChain.toLowerCase(java.util.Locale.ROOT).contains("mock")) {
+            throw new IllegalStateException("NAVIX_ENV=prod with mock in navix.verification.chain — every PAN, "
+                    + "bureau and bank check would pass without being made. Unset NAVIX_VERIFICATION_CHAIN.");
+        }
+        if (!localStorageDir.isBlank()) {
+            throw new IllegalStateException("NAVIX_ENV=prod with NAVIX_STORAGE_LOCAL_DIR — borrower documents would "
+                    + "sit unencrypted on one disk instead of S3. Unset it.");
         }
         if (DEFAULT_SECRET.equals(secret) || secret == null || secret.length() < MIN_SECRET_LENGTH) {
             // Length matters independently of the equality check: the key is a single unsalted

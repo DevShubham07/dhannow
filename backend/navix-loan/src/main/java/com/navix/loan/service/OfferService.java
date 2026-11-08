@@ -203,6 +203,19 @@ public class OfferService {
         return amounts.stream().map(a -> quote(app, a)).toList();
     }
 
+    /** The app's welcome example, before anyone has an application: the ladder on today's ACTIVE pricing. */
+    @Transactional(readOnly = true)
+    public List<OfferSummaryView> publicQuotes() {
+        LoanMath math = new LoanMath(pricing.activePricing());
+        var p = math.pricing();
+        int tenure = p.tenureDays();
+        return pricing.activeProduct().allowedAmountsPaise().stream().sorted()
+                .map(a -> new OfferSummaryView(null, a, a, math.processingFeePaise(a), math.gstPaise(a),
+                        math.netDisbursedPaise(a), math.interestPaise(a, tenure), math.totalRepayablePaise(a, tenure),
+                        tenure, null, null, bps(p.pfRate()), bps(p.gstRate()), bps(p.dailyRate())))
+                .toList();
+    }
+
     private OfferSummaryView quote(LoanApplication app, long principal) {
         LoanMath math = pricing.mathFor(app);
         int tenure = tenureDays(app, math);

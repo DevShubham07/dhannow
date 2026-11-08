@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dhannow/core/api/api.dart';
+import 'package:dhannow/dev/demo_entry.dart';
 import 'package:dhannow/core/router.dart';
 import 'package:dhannow/core/theme/theme.dart';
 import 'package:dhannow/core/widgets/widgets.dart';
@@ -120,6 +121,7 @@ Future<void> _loadFonts() async {
 
 void main() {
   api = DemoApi();
+  demoEntryOn = false; // the PNGs are the boards, without the demo strip
   testWidgets('render every screen', (t) async {
     await t.runAsync(_loadFonts);
     t.view.physicalSize = const Size(412 * 2, 915 * 2);

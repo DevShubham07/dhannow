@@ -345,6 +345,11 @@ class MobilePlatformIntegrationTest {
         assertThat(cfg.get("grievance").get("email").asText()).isEqualTo("grievance@dhannow.com");
         assertThat(cfg.get("legal").get(0).get("url").asText()).isEqualTo("https://dhannow.com/terms.html");
         assertThat(cfg.get("legal").get(0).get("version").asText()).isEqualTo("1"); // site/doc-versions.json
+        // The signed-out welcome screen's worked example: ₹1,000 → ₹742, repay ₹1,000, from the active pricing.
+        JsonNode first = cfg.get("quotes").get(0);
+        assertThat(first.get("principalPaise").asLong()).isEqualTo(100000);
+        assertThat(first.get("netDisbursedPaise").asLong()).isEqualTo(74200);
+        assertThat(first.get("totalRepayablePaise").asLong()).isEqualTo(100000);
         assertThat(cfg.get("legal").findValuesAsText("key")).contains("privacy", "kfs-policy", "repayment-policy");
     }
 
