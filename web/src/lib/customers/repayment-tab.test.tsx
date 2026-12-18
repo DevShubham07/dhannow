@@ -1,11 +1,21 @@
 import { render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { customersApi, staffApi, type ApplicationView, type CustomerDetail, type LoanView, type PaymentView } from "@/lib/api/applications";
 import { CustomerTabBody } from "@/components/staff/customer-tabs";
 import { formatDate } from "@/lib/utils";
 
 let role = "ADMIN";
+
+// The fixtures are dated around 9 Oct 2026 (asOf) with a 10 Nov due date. Freeze the clock there so the
+// "not overdue" cases don't flip to overdue once the real date passes the fixture's due date.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-09T12:00:00+05:30"));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 vi.mock("@/lib/auth/staff-session", () => ({
   useStaffSession: () => ({ session: { role, realRole: role }, loading: false }),
 }));
