@@ -123,12 +123,15 @@ class HardeningIntegrationTest {
                 .andExpect(jsonPath("$.data.pan").value("ABXXXXX34F"))
                 .andExpect(jsonPath("$.data.aadhaar").value("XXXXXXXX0124"))
                 .andExpect(jsonPath("$.data.salaryAccountNumber").value("XXXXXXXXXX5678"));
-        assertThat(count("select count(*) from pii_access_log")).isZero();
+        // Scoped to this application's path: other integration tests share the database and may leave rows.
+        String profilePath = "/api/applications/" + app + "/profile";
+        assertThat(jdbc.queryForObject("select count(*) from pii_access_log where path = ?", Long.class, profilePath))
+                .isZero();
 
         // PII_VIEW (ADMIN): in full, one audit row naming the fields and the URL, never the values.
         mvc.perform(get("/api/applications/{id}/profile", app).header("Authorization", staff("1", "ADMIN")))
                 .andExpect(jsonPath("$.data.pan").value("ABCDE1234F"));
-        var log = jdbc.queryForMap("select staff_id, role, path, fields from pii_access_log");
+        var log = jdbc.queryForMap("select staff_id, role, path, fields from pii_access_log where path = ?", profilePath);
         assertThat(log.get("staff_id")).isEqualTo("1");
         assertThat(log.get("role")).isEqualTo("ADMIN");
         assertThat((String) log.get("path")).isEqualTo("/api/applications/" + app + "/profile");
