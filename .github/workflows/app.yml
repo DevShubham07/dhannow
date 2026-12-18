@@ -110,15 +110,11 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: flutter build apk --split-per-abi
-        run: >-
-          flutter build apk --release --split-per-abi
-          --dart-define=API_BASE="$API_BASE"
-          --split-debug-info=build/symbols/apk
+        run: |
+          flutter build apk --release --split-per-abi --dart-define=API_BASE="$API_BASE" --split-debug-info=build/symbols/apk > apk.log 2>&1 || { cat apk.log; bash ../scripts/ci/annotate_failure.sh apk.log 'build apk' 'FAILURE|What went wrong|error|Error|Exception|requires|> '; exit 1; }
       - name: flutter build appbundle
-        run: >-
-          flutter build appbundle --release
-          --dart-define=API_BASE="$API_BASE"
-          --split-debug-info=build/symbols/aab
+        run: |
+          flutter build appbundle --release --dart-define=API_BASE="$API_BASE" --split-debug-info=build/symbols/aab > aab.log 2>&1 || { cat aab.log; bash ../scripts/ci/annotate_failure.sh aab.log 'build appbundle' 'FAILURE|What went wrong|error|Error|Exception|requires|> '; exit 1; }
       # app/android/app/build.gradle.kts signs release with the debug key (Phase 11). Until it reads
       # an upload key itself, the upload key from GitHub secrets re-signs the outputs here.
       - name: Sign with the upload key
@@ -158,7 +154,8 @@ jobs:
           echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; the APKs and AAB are debug-signed and must not be distributed."
       - name: Size gate (< 12 MB per ABI) + SHA-256
         working-directory: .
-        run: python3 scripts/ci/apk_size_gate.py app/build/app/outputs/flutter-apk ${{ vars.APK_MAX_MB || '12' }}
+        run: |
+          python3 scripts/ci/apk_size_gate.py app/build/app/outputs/flutter-apk ${{ vars.APK_MAX_MB || '12' }} > gate.log 2>&1; rc=$?; cat gate.log; bash scripts/ci/annotate_failure.sh gate.log 'size gate'; exit $rc
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: app-release-${{ env.HAS_KEYSTORE == 'true' && 'signed' || 'debug-signed' }}
