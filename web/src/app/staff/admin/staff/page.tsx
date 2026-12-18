@@ -241,7 +241,7 @@ function CreateStaffForm() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Input
           label="Email" type="email" autoComplete="off" value={email}
-          onChange={(e) => setEmail(e.target.value)} placeholder="person@navix.example"
+          onChange={(e) => setEmail(e.target.value)} placeholder="person@dhannow.com"
         />
         <Input
           label="Name" value={name}
@@ -254,7 +254,7 @@ function CreateStaffForm() {
         />
         <Input
           label="Password" type="password" autoComplete="new-password" value={password}
-          onChange={(e) => setPassword(e.target.value)} placeholder="Set a password (min 4)"
+          onChange={(e) => setPassword(e.target.value)} placeholder="Set a password (6–10 characters, with a letter, a digit and a symbol)"
         />
       </div>
       <div className="mt-3 flex items-center gap-3">

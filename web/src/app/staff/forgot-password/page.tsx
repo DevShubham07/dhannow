@@ -75,7 +75,7 @@ export default function StaffForgotPasswordPage() {
             type="email"
             value={email}
             onChange={(e) => { setEmail(e.target.value); setError(undefined); }}
-            placeholder="you@navix.example"
+            placeholder="you@dhannow.com"
             leftIcon={<Mail size={16} />}
             autoComplete="email"
             error={error}

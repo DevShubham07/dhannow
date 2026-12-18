@@ -54,12 +54,28 @@ export async function loginStaff(page: Page, role: StaffRole): Promise<boolean> 
     return true;
   }
   const res = await page.request.post("/api/auth/staff/login", {
-    data: { email: STAFF_PERSONA_EMAILS[role], password: STAFF_DEFAULT_PASSWORD },
+    // force: a staff account holds one session (SESSION_CONFLICT otherwise); the suite takes over
+    // like a user picking "Continue here", since specs open a fresh browser context each time.
+    data: { email: STAFF_PERSONA_EMAILS[role], password: STAFF_DEFAULT_PASSWORD, force: true },
   });
   if (!res.ok()) return false;
   const session = (await page.context().cookies()).filter((c) => c.name === "navix_staff");
   if (session.length) staffCookieCache.set(role, session);
   return true;
+}
+
+/**
+ * Submit the staff login form. If an earlier test left this account signed in, the page raises the
+ * SESSION_CONFLICT dialog; take over with "Continue here", as a real user would.
+ */
+export async function submitStaffLogin(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const here = page.getByRole("button", { name: "Continue here" });
+  const outcome = await Promise.race([
+    here.waitFor({ state: "visible", timeout: 8_000 }).then(() => "conflict" as const),
+    page.waitForURL(/\/staff\/dashboard/, { timeout: 8_000 }).then(() => "signed-in" as const),
+  ]).catch(() => "other" as const);
+  if (outcome === "conflict") await here.click();
 }
 
 /** A unique-ish 10-digit Indian mobile per test run (avoids OTP-store collisions). */

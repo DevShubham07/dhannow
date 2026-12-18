@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { submitStaffLogin } from "./_fixtures";
 
 /**
  * Real staff email+password login + the seeded admin + admin-creates-staff.
@@ -26,7 +27,7 @@ test.describe("staff email + password login", () => {
     await page.goto("/staff/login");
     await page.getByLabel("Email").fill(ADMIN_EMAIL);
     await page.getByLabel("Password").fill(ADMIN_PASSWORD);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await submitStaffLogin(page);
     await expect(page).toHaveURL(/\/staff\/dashboard/, { timeout: 20_000 });
   });
 
@@ -41,18 +42,18 @@ test.describe("staff email + password login", () => {
 
   test("admin creates a staff account that can then sign in", async ({ page }) => {
     const email = `e2e-pw-${Date.now()}@navix.test`;
-    const password = "pass1234";
+    const password = "Pass12!x"; // PasswordPolicy: 6-10 characters with a letter, digit and symbol
 
     // sign in as admin
     await page.goto("/staff/login");
     await page.getByLabel("Email").fill(ADMIN_EMAIL);
     await page.getByLabel("Password").fill(ADMIN_PASSWORD);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await submitStaffLogin(page);
     await expect(page).toHaveURL(/\/staff\/dashboard/, { timeout: 20_000 });
 
     // create a staff account via the admin form (role defaults to CREDIT_EXECUTIVE)
     await page.goto("/staff/admin/staff");
-    await page.getByPlaceholder("person@navix.example").fill(email);
+    await page.getByPlaceholder("person@dhannow.com").fill(email);
     await page.getByPlaceholder("Full name").fill("PW Test Staff");
     await page.getByPlaceholder(/Set a password/i).fill(password);
     await page.getByRole("button", { name: /create staff/i }).click();
@@ -76,7 +77,7 @@ test.describe("staff email + password login", () => {
     // "PW Test Staff" entries nobody could tell apart. Disabling is enough — the picker filters on
     // ACTIVE — and it keeps any audit rows the account owns.
     const backAsAdmin = await page.request.post("/api/auth/staff/login", {
-      data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+      data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD, force: true },
     });
     expect(backAsAdmin.ok(), "should be able to sign back in as admin").toBeTruthy();
     const removed = await page.request.delete(`/api/staff/users/${created!.id}`);

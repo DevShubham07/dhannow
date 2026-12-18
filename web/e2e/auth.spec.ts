@@ -1,12 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { loginStaff } from "./_fixtures";
+import { loginStaff, submitStaffLogin } from "./_fixtures";
 
 test.describe("auth", () => {
   test("staff email+password login lands on the dashboard", async ({ page }) => {
     await page.goto("/staff/login");
     await page.getByLabel("Email").fill(process.env.E2E_ADMIN_EMAIL ?? "admin@dhannow.com");
     await page.getByLabel("Password").fill(process.env.E2E_ADMIN_PASSWORD ?? "");
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await submitStaffLogin(page);
     await expect(page).toHaveURL(/\/staff\/dashboard/, { timeout: 15_000 });
     await expect(page.getByText(/Welcome,/)).toBeVisible();
   });
