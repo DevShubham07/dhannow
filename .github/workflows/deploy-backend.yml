@@ -67,10 +67,10 @@ jobs:
       - name: mvn verify
         if: ${{ !inputs.skip_tests }}
         working-directory: backend
-        run: sh mvnw -B -ntp verify
+        run: sh ./mvnw -B -ntp verify
       - name: Package the bootable jar
         working-directory: backend
-        run: sh mvnw -B -ntp -DskipTests -pl navix-app -am package
+        run: sh ./mvnw -B -ntp -DskipTests -pl navix-app -am package
 
       - uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df # v4.2.1
         with:

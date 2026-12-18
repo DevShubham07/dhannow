@@ -37,7 +37,7 @@ jobs:
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: >-
-          sh mvnw -B -ntp -DskipTests package
+          sh ./mvnw -B -ntp -DskipTests package
           org.owasp:dependency-check-maven:13.0.0:aggregate
           -DfailBuildOnCVSS=7 -Dformats=HTML,JSON
           -DnvdApiKey="$NVD_API_KEY"

@@ -103,7 +103,7 @@ jobs:
           p="E2e-$(openssl rand -hex 12)"; echo "::add-mask::$p"; echo "E2E_STAFF_PASSWORD=$p" >> "$GITHUB_ENV"
       - name: Package the backend jar
         working-directory: backend
-        run: sh mvnw -B -ntp -DskipTests -pl navix-app -am package
+        run: sh ./mvnw -B -ntp -DskipTests -pl navix-app -am package
       - name: Start Postgres + backend
         working-directory: .
         run: |
