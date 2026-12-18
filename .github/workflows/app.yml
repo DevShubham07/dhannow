@@ -45,8 +45,12 @@ jobs:
           flutter-version: ${{ vars.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test --coverage
+      - run: |
+          flutter --version > flutter_version.txt && cat flutter_version.txt && echo "::notice title=Flutter::$(head -1 flutter_version.txt)"
+      - run: |
+          flutter analyze > analyze.log 2>&1 || { cat analyze.log; bash ../scripts/ci/annotate_failure.sh analyze.log 'flutter analyze' '(error|warning|info) •|issues? found'; exit 1; }
+      - run: |
+          flutter test --coverage --reporter expanded > test.log 2>&1 || { cat test.log; bash ../scripts/ci/annotate_failure.sh test.log 'flutter test' '\[E\]|Expected|Actual|Exception|Error|══|test/'; exit 1; }
       - name: core/ coverage >= 70%
         working-directory: .
         run: >-
@@ -76,7 +80,8 @@ jobs:
           flutter-version: ${{ vars.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      - run: flutter test tool/screens_test.dart --dart-define=DEMO=true --dart-define=SHOTS=build/screens
+      - run: |
+          flutter test tool/screens_test.dart --dart-define=DEMO=true --dart-define=SHOTS=build/screens > screens.log 2>&1 || { cat screens.log; bash ../scripts/ci/annotate_failure.sh screens.log 'screens test' '\[E\]|Expected|Actual|Exception|Error|══|overflow|tool/'; exit 1; }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: app-screens
