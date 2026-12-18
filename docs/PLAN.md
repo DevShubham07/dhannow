@@ -1505,7 +1505,7 @@ Deviations:
 - **Contract check without generated Dart.** The app's client is hand-written (Phase 11), so "generated Dart" became a source check of the client's paths against the OpenAPI document.
 - **No `docs/api/openapi.json` committed.** It cannot be produced without running the backend. Until the first green `backend.yml` artifact is committed there, the OpenAPI diff and the app contract check warn instead of failing.
 - **dependency-check runs from the CLI**, not as a pom plugin (`backend/` was off limits), and weekly rather than on every PR (the NVD download is slow).
-- **App release signing in CI.** `app/android/app/build.gradle.kts` still signs release builds with the debug key (Phase 11). When the `ANDROID_KEYSTORE_*` secrets exist, `app.yml` re-signs the APKs (`apksigner`) and the AAB (`jarsigner`) with the upload key. Without them the artifacts are labelled debug-signed.
+- **App release signing in CI.** `app/android/app/build.gradle.kts` signs release builds with the upload key: `android/key.properties` locally, the `ANDROID_KEYSTORE_*` env vars in CI (`app.yml` decodes the keystore from secrets before the build). Without them it falls back to the debug key and the artifacts are labelled debug-signed.
 - **Flutter version.** It is set by the repository variable `FLUTTER_VERSION`. The repo pins no exact SDK (pubspec needs ≥ 3.47.0).
 
 Not done:

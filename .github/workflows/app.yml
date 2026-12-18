@@ -109,45 +109,47 @@ jobs:
           flutter-version: ${{ vars.FLUTTER_VERSION || '3.50.3' }}
           cache: true
       - run: flutter pub get
-      - name: flutter build apk --split-per-abi
-        run: |
-          flutter build apk --release --split-per-abi --dart-define=API_BASE="$API_BASE" --split-debug-info=build/symbols/apk > apk.log 2>&1 || { cat apk.log; bash ../scripts/ci/annotate_failure.sh apk.log 'build apk' 'FAILURE|What went wrong|error|Error|Exception|requires|> '; exit 1; }
-      - name: flutter build appbundle
-        run: |
-          flutter build appbundle --release --dart-define=API_BASE="$API_BASE" --split-debug-info=build/symbols/aab > aab.log 2>&1 || { cat aab.log; bash ../scripts/ci/annotate_failure.sh aab.log 'build appbundle' 'FAILURE|What went wrong|error|Error|Exception|requires|> '; exit 1; }
-      # app/android/app/build.gradle.kts signs release with the debug key (Phase 11). Until it reads
-      # an upload key itself, the upload key from GitHub secrets re-signs the outputs here.
-      - name: Sign with the upload key
+      # build.gradle.kts signs release builds with the upload key when ANDROID_KEYSTORE_PATH is set.
+      - name: Upload key
         if: env.HAS_KEYSTORE == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          set -eu
           ks="$RUNNER_TEMP/upload.jks"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ks"
+          echo "ANDROID_KEYSTORE_PATH=$ks" >> "$GITHUB_ENV"
+      - name: flutter build apk --split-per-abi
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter build apk --release --split-per-abi --dart-define=API_BASE="$API_BASE" --split-debug-info=build/symbols/apk > apk.log 2>&1 || { cat apk.log; bash ../scripts/ci/annotate_failure.sh apk.log 'build apk' 'FAILURE|What went wrong|error|Error|Exception|requires|> '; exit 1; }
+      - name: flutter build appbundle
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter build appbundle --release --dart-define=API_BASE="$API_BASE" --split-debug-info=build/symbols/aab > aab.log 2>&1 || { cat aab.log; bash ../scripts/ci/annotate_failure.sh aab.log 'build appbundle' 'FAILURE|What went wrong|error|Error|Exception|requires|> '; exit 1; }
+      - name: Upload key certificate
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -eu
           bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
-            "$bt/apksigner" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" \
-              --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$apk.signed" "$apk"
-            mv "$apk.signed" "$apk"
-            "$bt/apksigner" verify --print-certs "$apk" | head -3
-          done
-          aab=build/app/outputs/bundle/release/app-release.aab
-          zip -q -d "$aab" 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.EC' 'META-INF/*.DSA' 'META-INF/MANIFEST.MF' || true
-          jarsigner -keystore "$ks" -storepass:env KS_PASS -keypass:env KEY_PASS \
-            -sigalg SHA256withRSA -digestalg SHA-256 "$aab" "$KEY_ALIAS"
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do "$bt/apksigner" verify --print-certs "$apk" | head -3; done
           {
             echo "### Upload key certificate"
             echo '```'
-            keytool -list -v -keystore "$ks" -storepass:env KS_PASS -alias "$KEY_ALIAS" | grep -E 'SHA256:'
+            keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env KS_PASS -alias "$KEY_ALIAS" | grep -E 'SHA256:'
             echo '```'
             echo "The Play app-signing key's SHA-256 (Play Console) is the one assetlinks.json needs;"
             echo "add this upload key too while the APK is served from dhannow.com (docs/GO_LIVE.md)."
           } >> "$GITHUB_STEP_SUMMARY"
-          rm -f "$ks"
+          rm -f "$ANDROID_KEYSTORE_PATH"
       - name: Not signed for release
         if: env.HAS_KEYSTORE != 'true'
         run: |
@@ -155,7 +157,9 @@ jobs:
       - name: Size gate (< 12 MB per ABI) + SHA-256
         working-directory: .
         run: |
-          python3 scripts/ci/apk_size_gate.py app/build/app/outputs/flutter-apk ${{ vars.APK_MAX_MB || '12' }} > gate.log 2>&1; rc=$?; cat gate.log; bash scripts/ci/annotate_failure.sh gate.log 'size gate'; exit $rc
+          rc=0; python3 scripts/ci/apk_size_gate.py app/build/app/outputs/flutter-apk ${{ vars.APK_MAX_MB || '12' }} > gate.log 2>&1 || rc=$?; cat gate.log
+          if [ "$rc" -ne 0 ]; then bash scripts/ci/annotate_failure.sh gate.log 'size gate'; exit "$rc"; fi
+          grep -E 'MB' gate.log | sed 's/^/::notice title=APK size::/' || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: app-release-${{ env.HAS_KEYSTORE == 'true' && 'signed' || 'debug-signed' }}

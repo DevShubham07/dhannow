@@ -1,8 +1,25 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing with the Play upload key. Locally: android/key.properties (gitignored; storeFile,
+// storePassword, keyAlias, keyPassword, as in https://flutter.dev/to/reference-keystore). In CI: the
+// ANDROID_KEYSTORE_PATH / _PASSWORD and ANDROID_KEY_ALIAS / _PASSWORD env vars from GitHub secrets.
+// Neither present: release builds fall back to the debug key, which must never be distributed.
+val keystoreProperties = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) FileInputStream(f).use { load(it) }
+}
+
+fun signingValue(property: String, env: String): String? =
+    (keystoreProperties.getProperty(property) ?: System.getenv(env))?.takeIf { it.isNotBlank() }
+
+val uploadStoreFile = signingValue("storeFile", "ANDROID_KEYSTORE_PATH")
 
 android {
     namespace = "com.dhannow.app"
@@ -34,11 +51,20 @@ android {
         }
     }
 
+    signingConfigs {
+        if (uploadStoreFile != null) {
+            create("upload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = signingValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // The Play upload key is added in Phase 13 (GitHub secret); until then release builds use
-            // the debug key so `flutter run --release` works locally.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (uploadStoreFile != null) "upload" else "debug")
             isMinifyEnabled = true
             isShrinkResources = true
         }
