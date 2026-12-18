@@ -68,8 +68,9 @@ resource "aws_db_instance" "this" {
   apply_immediately               = false
   enabled_cloudwatch_logs_exports = ["postgresql"]
 
-  performance_insights_enabled    = true
-  performance_insights_kms_key_id = aws_kms_key.app.arn
+  # Performance Insights is not offered on every micro/small class; keep it for the sizes that have it.
+  performance_insights_enabled    = local.db_performance_insights
+  performance_insights_kms_key_id = local.db_performance_insights ? aws_kms_key.app.arn : null
 
   tags = { Name = "${local.prefix}-postgres" }
 }
@@ -78,4 +79,8 @@ locals {
   db_jdbc_url    = "jdbc:postgresql://${aws_db_instance.this.address}:${aws_db_instance.this.port}/${aws_db_instance.this.db_name}?sslmode=require"
   db_secret_arn  = aws_db_instance.this.master_user_secret[0].secret_arn
   db_password_vf = "${local.db_secret_arn}:password::"
+}
+
+locals {
+  db_performance_insights = !can(regex("^db\\.t[34]g?\\.(micro|small)$", var.db_instance_class))
 }

@@ -72,7 +72,7 @@ Prod is blocked until every **Blocker** below is ticked. This list gathers the e
 
 ## D. Infrastructure (code in `infra/terraform`, nothing applied yet)
 
-1. [ ] Create the remote-state bucket (versioned, encrypted, private) by hand. Uncomment the `backend "s3"` block in `envs/<env>/main.tf`, then run `terraform init -migrate-state`.
+1. [ ] Create the remote-state bucket with `bash infra/scripts/bootstrap_env.sh state <env>` and init with the printed `backend.hcl` (`terraform init -backend-config=backend.hcl`). Staging, step by step: `infra/STAGING.md`.
 2. [ ] `cp terraform.tfvars.example terraform.tfvars`. Fill in `allowed_account_ids`, `github_repository`, `route53_zone_id` (or blank) and `alarm_emails`.
    - If staging and prod share an account, set `create_github_oidc_provider` and `create_ses_identity` to `false` in the second one.
 3. [ ] `terraform plan` / `apply` for **staging**.
