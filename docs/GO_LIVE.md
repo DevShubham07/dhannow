@@ -26,6 +26,7 @@ Prod is blocked until every **Blocker** below is ticked. This list gathers the e
 - [ ] **Blocker. Play Console.** Create the app `com.dhannow.app` and set up the upload key and Play App Signing.
   - **The first AAB upload is manual.** After that, `app-v*` tags upload to the internal track.
   - Put the keystore in the `ANDROID_KEYSTORE_*` repository secrets and the publisher service account in `PLAY_SERVICE_ACCOUNT_JSON`.
+    Create the upload key once with `keytool -genkeypair -v -keystore upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`, keep it and its passwords offline (losing it means a Play key reset), and set `ANDROID_KEYSTORE_BASE64` to `base64 -w0 upload.jks`.
 - [ ] **Blocker. App signing SHA-256 for app links.** Put the Play app-signing key's SHA-256 in `docs/brand.json` `app.signingCertSha256`. Add the upload key's SHA-256 too while the APK is served directly from dhannow.com; `app.yml` prints it.
   - Then `python site/build_brand.py` regenerates `site/.well-known/assetlinks.json`.
   - Without this, the `/app/cb/*` callbacks do not open the app.
@@ -109,7 +110,7 @@ Prod is blocked until every **Blocker** below is ticked. This list gathers the e
   - `/app/open` app links.
 - [ ] **Rejected uploads stay in S3.** The 11c HEAD check refuses a file, but the object is not deleted, and the documents bucket has no rule for it. A prefix or tag is needed so a lifecycle rule can expire such objects; that is a backend + Terraform follow-up.
 - [ ] **Play Integrity is OFF at launch.** That opens the app password sign-in exception (11c): no Turnstile, capped at 30/h per IP and 10/h per device. Accept this risk explicitly, or ship Play Integrity in the app first (see B).
-- [ ] **App release signing.** `app/android/app/build.gradle.kts` signs release builds with the debug key. `app.yml` re-signs the outputs with the upload key from secrets.
+- [x] **App release signing.** `app/android/app/build.gradle.kts` signs release builds with the upload key from `android/key.properties` (local) or the `ANDROID_KEYSTORE_*` env vars (CI), and falls back to the debug key only when neither is present. The upload key itself is still to create (C above).
   - Wiring a `signingConfig` that reads `key.properties` / env is cleaner; that is an app change.
 - [ ] **APK size not measured yet.** `app.yml` fails a split APK of 12 MB or more.
 - [ ] **Contract gate.** Commit the `openapi` artifact from the first green `backend.yml` run as `docs/api/openapi.json`. Until then the OpenAPI diff and the app contract check only warn.
