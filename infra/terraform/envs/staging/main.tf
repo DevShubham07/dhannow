@@ -11,16 +11,10 @@ terraform {
     }
   }
 
-  # Remote state. Create the bucket (versioned, encrypted, public access blocked) once by hand,
-  # then uncomment, fill in and run `terraform init -migrate-state`. Use a separate bucket or key
-  # per environment; never commit an account id here.
-  # backend "s3" {
-  #   bucket       = "<state-bucket>"
-  #   key          = "dhannow/staging/terraform.tfstate"
-  #   region       = "ap-south-1"
-  #   encrypt      = true
-  #   use_lockfile = true # S3-native locking (Terraform >= 1.10); older: dynamodb_table = "<lock-table>"
-  # }
+  # Remote state: `bash infra/scripts/bootstrap_env.sh state staging` creates the bucket and prints
+  # backend.hcl (gitignored); then `terraform init -backend-config=backend.hcl`. CI validates with
+  # `init -backend=false`, so this partial block needs no values here.
+  backend "s3" {}
 }
 
 provider "aws" {
@@ -65,7 +59,7 @@ module "stack" {
   ses_domain          = var.ses_domain
   create_ses_identity = var.create_ses_identity
 
-  db_instance_class        = "db.t4g.medium" # the k6 target in PLAN Phase 12
+  db_instance_class        = var.db_instance_class # db.t4g.micro until the k6 run; set db.t4g.medium for it (PLAN Phase 12)
   db_multi_az              = false
   db_backup_retention_days = 7
   db_deletion_protection   = false

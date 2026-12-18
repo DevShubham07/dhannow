@@ -22,3 +22,6 @@ create_ses_identity = true
 google_service_account_ssm_name = ""
 
 alarm_emails = ["<ops-alerts@example.com>"]
+
+# Postgres size: db.t4g.micro day to day; db.t4g.medium for the k6 load test (PLAN Phase 12).
+# db_instance_class = "db.t4g.micro"

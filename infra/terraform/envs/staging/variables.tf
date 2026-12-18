@@ -67,3 +67,9 @@ variable "alarm_emails" {
   type    = list(string)
   default = []
 }
+
+variable "db_instance_class" {
+  description = "Staging Postgres size. db.t4g.micro (about $12/month) for day-to-day; db.t4g.medium, the PLAN Phase 12 k6 target, for the load test."
+  type        = string
+  default     = "db.t4g.micro"
+}

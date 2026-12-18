@@ -10,3 +10,6 @@ terraform.tfvars
 override.tf
 override.tf.json
 *_override.tf
+
+# Per-account backend settings written by infra/scripts/bootstrap_env.sh (holds the account id)
+backend.hcl

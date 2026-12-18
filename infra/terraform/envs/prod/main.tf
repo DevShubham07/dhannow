@@ -11,16 +11,10 @@ terraform {
     }
   }
 
-  # Remote state. Create the bucket (versioned, encrypted, public access blocked) once by hand,
-  # then uncomment, fill in and run `terraform init -migrate-state`. Use a separate bucket or key
-  # per environment; never commit an account id here.
-  # backend "s3" {
-  #   bucket       = "<state-bucket>"
-  #   key          = "dhannow/prod/terraform.tfstate"
-  #   region       = "ap-south-1"
-  #   encrypt      = true
-  #   use_lockfile = true # S3-native locking (Terraform >= 1.10); older: dynamodb_table = "<lock-table>"
-  # }
+  # Remote state: `bash infra/scripts/bootstrap_env.sh state prod` creates the bucket and prints
+  # backend.hcl (gitignored); then `terraform init -backend-config=backend.hcl`. CI validates with
+  # `init -backend=false`, so this partial block needs no values here.
+  backend "s3" {}
 }
 
 provider "aws" {
