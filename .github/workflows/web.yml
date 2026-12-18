@@ -77,7 +77,7 @@ jobs:
 
   e2e:
     name: Playwright (docker-compose backend)
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.e2e)
+    if: github.event_name == 'schedule' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.e2e)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -101,6 +101,10 @@ jobs:
         run: |
           s="$(openssl rand -hex 32)"; echo "::add-mask::$s"; echo "AUTH_SECRET=$s" >> "$GITHUB_ENV"
           p="E2e-$(openssl rand -hex 12)"; echo "::add-mask::$p"; echo "E2E_STAFF_PASSWORD=$p" >> "$GITHUB_ENV"
+          # The bootstrap admin (BootstrapAdminRunner): PasswordPolicy allows 6-10 characters with a letter, digit and symbol.
+          a="Ad1!$(openssl rand -hex 3)"; echo "::add-mask::$a"
+          { echo "NAVIX_BOOTSTRAP_ADMIN_EMAIL=admin@dhannow.com"; echo "NAVIX_BOOTSTRAP_ADMIN_PASSWORD=$a";
+            echo "E2E_ADMIN_EMAIL=admin@dhannow.com"; echo "E2E_ADMIN_PASSWORD=$a"; } >> "$GITHUB_ENV"
       - name: Package the backend jar
         working-directory: backend
         run: sh ./mvnw -B -ntp -DskipTests -pl navix-app -am package
@@ -128,7 +132,9 @@ jobs:
       - name: playwright test
         env:
           E2E_BASE_URL: http://localhost:3000
-        run: npx playwright test
+        run: |
+          npx playwright test > playwright.log 2>&1 || { cat playwright.log; bash ../scripts/ci/annotate_failure.sh playwright.log 'playwright' '✘|[0-9]+\) |Error:|expect\(|Expected|Received|Timeout|failed|passed'; exit 1; }
+          cat playwright.log; grep -E '[0-9]+ (passed|failed|skipped)' playwright.log | sed 's/^/::notice title=playwright::/' || true
       - name: Playwright traces
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -141,7 +147,9 @@ jobs:
         working-directory: .
         run: |
           tail -200 build-web.log || true
-          docker compose -f docker-compose.ci.yml logs --no-color backend | tail -300
+          docker compose -f docker-compose.ci.yml logs --no-color backend > backend.log 2>&1 || true
+          tail -300 backend.log
+          bash scripts/ci/annotate_failure.sh backend.log 'backend log' 'ERROR|Exception|Caused by|APPLICATION FAILED|Bootstrap admin' || true
 
   deploy:
     name: Deploy staff console (Vercel)

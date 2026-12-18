@@ -42,6 +42,9 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set (openssl rand -hex 32)}
       NAVIX_S3_BUCKET: dhannow-ci-documents
       NAVIX_STAFF_MFA_ENFORCE: "false"
+      # First ADMIN for the e2e run (BootstrapAdminRunner); the job generates the password per run.
+      NAVIX_BOOTSTRAP_ADMIN_EMAIL: ${NAVIX_BOOTSTRAP_ADMIN_EMAIL:-}
+      NAVIX_BOOTSTRAP_ADMIN_PASSWORD: ${NAVIX_BOOTSTRAP_ADMIN_PASSWORD:-}
       NAVIX_ESIGN_PROVIDER: mock
       NAVIX_DIGIO_PROVIDER: mock
       NAVIX_SMS_MOCK: "true"
