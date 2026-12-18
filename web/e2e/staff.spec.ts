@@ -15,7 +15,8 @@ test.describe("staff console", () => {
   test("live applications renders the credit executive's queue shell", async ({ page }) => {
     await loginStaff(page, "CREDIT_EXECUTIVE");
     await page.goto("/staff/applications");
-    await expect(page.getByRole("heading", { name: "Live applications" })).toBeVisible();
+    // The page title follows the role (staff-nav.ts labelFor): "My credit files" for an executive.
+    await expect(page.getByRole("heading", { name: "My credit files" })).toBeVisible();
     await expect(page.getByText("Credit review — accept, reject or park")).toBeVisible();
   });
 
