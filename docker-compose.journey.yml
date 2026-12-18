@@ -1,0 +1,20 @@
+# Overlay on docker-compose.ci.yml for the money-path job (backend.yml): the same mocks as the test
+# server (scripts/run-demo.ps1), so scripts/demo_journey.py can walk a loan from sign-up to closure.
+#
+#   docker compose -f docker-compose.ci.yml -f docker-compose.journey.yml up -d --build
+#
+# Local-disk storage instead of S3 (ProductionConfigGuard refuses it under NAVIX_ENV=prod) and the
+# mock verification chain. Not for real environments.
+services:
+  backend:
+    environment:
+      NAVIX_VERIFICATION_CHAIN: mock
+      NAVIX_DIGIO_CLIENT_ID: test
+      NAVIX_DIGIO_CLIENT_SECRET: test
+      NAVIX_DIGIO_WEBHOOK_SECRET: test
+      NAVIX_DIGIO_CORPORATE_CONFIG_ID: test
+      NAVIX_STORAGE_LOCAL_DIR: /tmp/dhannow-files
+      NAVIX_STORAGE_LOCAL_BASE_URL: http://localhost:8080
+      NAVIX_SITE_BASE_URL: http://localhost:8080
+      NAVIX_APP_MIN_VERSION: "0.1.0"
+      NAVIX_APP_LATEST_VERSION: "0.1.0"

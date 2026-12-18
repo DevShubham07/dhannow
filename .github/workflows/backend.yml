@@ -10,6 +10,8 @@ on:
       - "docker-compose.ci.yml"
       - "docs/api/openapi.json"
       - "scripts/ci/**"
+      - "scripts/demo_journey.py"
+      - "docker-compose.journey.yml"
       - ".github/workflows/backend.yml"
   pull_request:
     paths:
@@ -18,6 +20,8 @@ on:
       - "docker-compose.ci.yml"
       - "docs/api/openapi.json"
       - "scripts/ci/**"
+      - "scripts/demo_journey.py"
+      - "docker-compose.journey.yml"
       - ".github/workflows/backend.yml"
   workflow_dispatch:
 
@@ -134,3 +138,57 @@ jobs:
         if: failure()
         working-directory: .
         run: docker compose -f docker-compose.ci.yml logs --no-color backend | tail -300
+
+  # PLAN Phase 12 / go-live plan round 2: one loan through the real API, the same calls the app makes,
+  # with every staff hand-off (credit head assigns, executive sanctions, disbursement head pays out,
+  # accountant confirms, accountant verifies the repayment). scripts/demo_journey.py exits non-zero at
+  # the first step that fails, and checks the loan CLOSED and the borrower's level rising.
+  money-path:
+    name: money path (sign-up to closure, real backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/**/pom.xml
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Package the bootable jar
+        run: sh ./mvnw -B -ntp -DskipTests -pl navix-app -am package
+      - name: Start Postgres + backend (test-server mocks)
+        working-directory: .
+        run: |
+          # Every later `docker compose` call re-reads the file, which requires AUTH_SECRET.
+          s="$(openssl rand -hex 32)"; echo "::add-mask::$s"; echo "AUTH_SECRET=$s" >> "$GITHUB_ENV"
+          export AUTH_SECRET="$s"
+          docker compose -f docker-compose.ci.yml -f docker-compose.journey.yml up -d --build
+          sh scripts/ci/wait_for_url.sh http://localhost:8080/actuator/health 240 UP
+      - name: Test data (CI database only)
+        working-directory: .
+        run: |
+          set -eu
+          p="Mp-$(openssl rand -hex 12)"; echo "::add-mask::$p"
+          mkdir -p .demo && printf '{"staffPassword": "%s"}' "$p" > .demo/secrets.json
+          psql() { docker compose -f docker-compose.ci.yml exec -T db psql -v ON_ERROR_STOP=1 -U navix -d navix "$@"; }
+          psql -c "update feature_flag set enabled = false where flag_key = 'onboarding-paused'"
+          psql -c "update payment_settings set upi_id = 'dhannow-test@upi', account_name = 'DhanNow test account (do not pay)', account_number = '000000000000', ifsc = 'TEST0000001', bank_name = 'Test Bank'"
+          pip install --disable-pip-version-check bcrypt==4.2.1
+          python scripts/ci/seed_e2e_staff.py "$p" | psql
+      - name: Walk one loan from sign-up to closure
+        working-directory: .
+        run: |
+          python scripts/demo_journey.py http://localhost:8080 > journey.log 2>&1 || { cat journey.log; bash scripts/ci/annotate_failure.sh journey.log 'money path' '.'; exit 1; }
+          cat journey.log
+          grep -E '^(ok|PASS)' journey.log | tail -40 | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}' | sed 's/^/::notice title=money path::/'; echo
+      - name: Backend logs
+        if: failure()
+        working-directory: .
+        run: |
+          docker compose -f docker-compose.ci.yml logs --no-color backend > backend.log 2>&1 || true
+          tail -300 backend.log
+          bash scripts/ci/annotate_failure.sh backend.log 'backend log' 'ERROR|Exception|Caused by|APPLICATION FAILED' || true
