@@ -5,9 +5,14 @@ __pycache__/
 .claude/settings.local.json
 .env
 .env.*
+!.env.example
 node_modules/
 target/
 build/
 .dart_tool/
 *.keystore
 *.jks
+*.tsbuildinfo
+.vercel/
+site/downloads/
+.demo/

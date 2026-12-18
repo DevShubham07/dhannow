@@ -1,0 +1,42 @@
+# Test overrides: keep integration tests fully offline.
+# - Replace the AWS SSM param-store config import with a no-op optional import.
+# - Provide static AWS creds + region so the S3 client/presigner beans construct
+#   without reaching the network (Testcontainers supplies the datasource).
+# - Sign inline instead of calling Signzy: a real Aadhaar eSign needs a human with an
+#   Aadhaar-linked handset, and every session is a billable, legally binding contract.
+navix:
+  # The 5-minute lifecycle job would move fixture loans mid-test; tests drive it by hand.
+  lifecycle:
+    cron: "-"
+  # Same for the 00:05 extension expiry sweep.
+  extension:
+    expiry-cron: "-"
+  # And the complaint SLA sweep.
+  complaints:
+    sla-cron: "-"
+  # The outbox's first try runs after each commit; tests run the retry poller by hand.
+  outbox:
+    cron: "-"
+  account-deletion:
+    purge-cron: "-"
+  esign:
+    provider: mock
+  # Digio mandates are real NPCI filings: never reach the provider from a test.
+  digio:
+    provider: mock
+
+spring:
+  # This file replaces the main application.yml, so repeat what must hold in tests too: a mapping the
+  # real schema refuses has to fail here, not at the first boot on a real database (V115).
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  config:
+    import: "optional:configtree:/tmp/navix-test-config/"
+  cloud:
+    aws:
+      region:
+        static: ap-south-1
+      credentials:
+        access-key: test
+        secret-key: test
