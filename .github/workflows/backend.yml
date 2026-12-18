@@ -78,7 +78,7 @@ jobs:
       # ubuntu-latest ships Docker, which Testcontainers uses for postgres:16.
       - name: mvn verify -Pit
         run: |
-          sh ./mvnw -B -ntp verify -Pit > it.log 2>&1 || { tail -300 it.log; bash ../scripts/ci/annotate_failure.sh it.log 'mvn -Pit' '\[ERROR\]|FAIL|Tests run:.*(Failures|Errors): [1-9]|Caused by|Exception'; exit 1; }
+          sh ./mvnw -B -ntp verify -Pit > it.log 2>&1 || { tail -300 it.log; grep -v GlobalExceptionHandler it.log > it_clean.log; bash ../scripts/ci/annotate_failure.sh it_clean.log 'mvn -Pit' '<<< (FAILURE|ERROR)|Tests run:.*(Failures|Errors): [1-9]|^\[ERROR\] |BUILD FAILURE|expected|but was|AssertionFailed|at com\.navix\..*(Test|IT)\.java'; exit 1; }
       - name: JaCoCo report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

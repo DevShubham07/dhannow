@@ -114,9 +114,36 @@ Future<void> _loadFonts() async {
 
   await family('Inter', ['Regular', 'Medium', 'SemiBold', 'Bold'].map((w) => 'assets/fonts/Inter-$w.ttf').toList());
   await family('BebasNeue', ['assets/fonts/BebasNeue-Regular.ttf']);
-  const sdk = String.fromEnvironment('FLUTTER_ROOT', defaultValue: 'C:/dev/flutter');
-  final icons = File('$sdk/bin/cache/artifacts/material_fonts/materialicons-regular.otf').readAsBytesSync();
+  final iconFile = _materialIconsFont();
+  if (iconFile == null) {
+    // ignore: avoid_print
+    print('MaterialIcons font not found under the Flutter SDK; icons render as boxes in the PNGs.');
+    return;
+  }
+  final icons = iconFile.readAsBytesSync();
   await (FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(icons)))).load();
+}
+
+/// The Flutter SDK's MaterialIcons font. FLUTTER_ROOT (set by `flutter test` and the CI action) comes first, then the
+/// SDK that holds the running test binary (under `<flutter>/bin/cache/`), so no machine path is hard-coded.
+File? _materialIconsFont() {
+  const rel = 'bin/cache/artifacts/material_fonts/materialicons-regular.otf';
+  final roots = <String>[
+    if (Platform.environment['FLUTTER_ROOT'] case final r? when r.isNotEmpty) r,
+    const String.fromEnvironment('FLUTTER_ROOT'),
+  ];
+  // Walk up from the running binary (flutter_tester or dart, both under <flutter>/bin/cache/).
+  for (var d = File(Platform.resolvedExecutable).parent; d.parent.path != d.path; d = d.parent) {
+    if (d.path.endsWith('${Platform.pathSeparator}bin') && Directory('${d.path}/cache').existsSync()) {
+      roots.add(d.parent.path);
+      break;
+    }
+  }
+  for (final root in roots.where((r) => r.isNotEmpty)) {
+    final f = File('$root/$rel');
+    if (f.existsSync()) return f;
+  }
+  return null;
 }
 
 void main() {

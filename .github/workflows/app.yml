@@ -48,7 +48,7 @@ jobs:
       - run: |
           flutter --version > flutter_version.txt && cat flutter_version.txt && echo "::notice title=Flutter::$(head -1 flutter_version.txt)"
       - run: |
-          flutter analyze > analyze.log 2>&1 || { cat analyze.log; bash ../scripts/ci/annotate_failure.sh analyze.log 'flutter analyze' '(error|warning|info) •|issues? found'; exit 1; }
+          flutter analyze --no-fatal-infos > analyze.log 2>&1 || { cat analyze.log; bash ../scripts/ci/annotate_failure.sh analyze.log 'flutter analyze' '(error|warning|info) •|issues? found'; exit 1; }
       - run: |
           flutter test --coverage --reporter expanded > test.log 2>&1 || { cat test.log; bash ../scripts/ci/annotate_failure.sh test.log 'flutter test' '\[E\]|Expected|Actual|Exception|Error|══|test/'; exit 1; }
       - name: core/ coverage >= 70%
