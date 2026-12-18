@@ -163,7 +163,9 @@ jobs:
       - name: Start Postgres + backend (test-server mocks)
         working-directory: .
         run: |
-          export AUTH_SECRET="$(openssl rand -hex 32)"
+          # Every later `docker compose` call re-reads the file, which requires AUTH_SECRET.
+          s="$(openssl rand -hex 32)"; echo "::add-mask::$s"; echo "AUTH_SECRET=$s" >> "$GITHUB_ENV"
+          export AUTH_SECRET="$s"
           docker compose -f docker-compose.ci.yml -f docker-compose.journey.yml up -d --build
           sh scripts/ci/wait_for_url.sh http://localhost:8080/actuator/health 240 UP
       - name: Test data (CI database only)
