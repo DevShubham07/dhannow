@@ -4,6 +4,16 @@ Staging runs in its **own AWS account** (not the account that holds other stacks
 
 Approximate cost with `db.t4g.micro`: about $115 a month (NAT gateway ~$40, load balancer ~$20, one 1 vCPU / 2 GB Fargate task ~$36, Postgres ~$15, the rest small). Set `db_instance_class = "db.t4g.medium"` (about +$50) for the k6 load test only.
 
+## Quick path: one script
+
+With an AWS CLI profile for the staging account (`aws configure sso --profile dhannow-staging`, or `aws configure --profile dhannow-staging` with a key you delete afterwards), steps 2 to 5 below are one command from the repo root (Git Bash or WSL on Windows):
+
+```
+AWS_PROFILE=dhannow-staging bash infra/scripts/staging_up.sh
+```
+
+It confirms the account, writes `terraform.tfvars` and `backend.hcl`, creates the state bucket, creates the certificates first and prints their Cloudflare records, waits for you, asks before the billed apply, writes the generated secrets, and prints the remaining records, GitHub variables and missing SSM values. Other accounts keep their own profiles; nothing here changes your default profile.
+
 ## 1. Account and access
 
 1. Create the account (AWS Organizations "Add an AWS account", or a new sign-up). Turn on MFA for the root user and stop using it.
